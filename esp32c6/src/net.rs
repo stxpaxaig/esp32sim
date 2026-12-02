@@ -61,6 +61,12 @@ pub struct Node {
     pub packet_ed_scans_seen: u64,
     /// Strongest reading from an ED window that overlapped packet airtime.
     pub packet_ed_peak_dbm: i8,
+    /// Shared-medium RF energy pulses injected into this node.
+    pub energy_injections: u64,
+    /// RF energy injections by channel 11..26.
+    pub energy_channel_injections: [u64; 16],
+    /// Transmitted PPDUs by channel 11..26.
+    pub tx_channel_counts: [u64; 16],
 }
 
 impl Node {
@@ -97,7 +103,7 @@ impl Network {
         m.bus.attach_board_devices();
         m.console.capture = true;
         m.console.mask = 2;                              // UART0, where the IDF console goes
-        self.nodes.push(Node { m, start_ns, booted: false, halted: false, console: Vec::new(), x, y, tx: 0, rx: 0, rx_dropped: 0, ed_scans_seen: 0, ed_peak_dbm: -127, ed_channel_scans_seen: [0; 16], packet_ed_scans_seen: 0, packet_ed_peak_dbm: -127 });
+        self.nodes.push(Node { m, start_ns, booted: false, halted: false, console: Vec::new(), x, y, tx: 0, rx: 0, rx_dropped: 0, ed_scans_seen: 0, ed_peak_dbm: -127, ed_channel_scans_seen: [0; 16], packet_ed_scans_seen: 0, packet_ed_peak_dbm: -127, energy_injections: 0, energy_channel_injections: [0; 16], tx_channel_counts: [0; 16] });
         Ok(self.nodes.len() - 1)
     }
 
@@ -130,7 +136,9 @@ impl Network {
             } else {
                 (0, airtime_ns.saturating_sub(observer_now_ns - started_ns))
             };
-            if remaining_ns > 0 {
+            if remaining_ns > 0 && (11..=26).contains(&channel) {
+                self.nodes[j].energy_injections += 1;
+                self.nodes[j].energy_channel_injections[(channel - 11) as usize] += 1;
                 self.nodes[j].m.bus.periph.radio.observe_energy_after(
                     channel, RSSI_DBM, cycle_of_ns(delay_ns), cycle_of_ns(remaining_ns),
                 );
@@ -200,6 +208,7 @@ impl Network {
             RunUntil::Yield => {
                 let radio = &n.m.bus.periph.radio;
                 let (ch, frame) = (radio.channel(), radio.tx_frame.clone());
+                if (11..=26).contains(&ch) { n.tx_channel_counts[(ch - 11) as usize] += 1; }
                 Some((start_ns + ns_of_cycle(n.m.bus.cycles()), ch, frame))
             }
             RunUntil::Stop(stop) => {
