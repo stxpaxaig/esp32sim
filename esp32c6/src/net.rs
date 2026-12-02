@@ -115,10 +115,16 @@ impl Network {
         let airtime_ns = (frame.len() as u64 + 8) * 32_000; // PHY overhead plus 2-byte FCS
         for j in 0..self.nodes.len() {
             if j == src || !self.nodes[j].running(target_ns) || !self.in_range(src, j) { continue; }
-            let elapsed_ns = self.nodes[j].now_ns().saturating_sub(started_ns);
-            let remaining_ns = airtime_ns.saturating_sub(elapsed_ns);
+            let observer_now_ns = self.nodes[j].now_ns();
+            let (delay_ns, remaining_ns) = if started_ns > observer_now_ns {
+                (started_ns - observer_now_ns, airtime_ns)
+            } else {
+                (0, airtime_ns.saturating_sub(observer_now_ns - started_ns))
+            };
             if remaining_ns > 0 {
-                self.nodes[j].m.bus.periph.radio.observe_energy(channel, RSSI_DBM, cycle_of_ns(remaining_ns));
+                self.nodes[j].m.bus.periph.radio.observe_energy_after(
+                    channel, RSSI_DBM, cycle_of_ns(delay_ns), cycle_of_ns(remaining_ns),
+                );
             }
         }
     }
