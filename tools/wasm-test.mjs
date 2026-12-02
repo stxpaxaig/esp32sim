@@ -122,19 +122,22 @@ async function runNetwork(name, m) {
   });
   const wall = (Date.now() - t0) / 1000;
   const per = m.nodes.map((_, i) => `n${i} tx ${stat(i, 0)}/rx ${stat(i, 1)}`).join(', ');
-  w.esp32sim_net_delete(net);
   if (problems.length) {
     failures++;
     const channelScans = m.nodes.map((node, i) => node.min_packet_ed_scans !== undefined
       ? `  node ${i} ED scans by channel: ${Array.from({length:16}, (_, k) => `${k+11}:${stat(i, k+11)}`).join(' ')}`
       : '').filter(Boolean).join('\\n');
+    const rfDiagnostics = m.nodes.map((node, i) => node.min_packet_ed_scans !== undefined
+      ? `  node ${i} RF injections received: ${stat(i, 27)}; by channel: ${Array.from({length:16}, (_, k) => `${k+11}:${stat(i, k+28)}`).join(' ')}\\n  node ${i} TX by channel: ${Array.from({length:16}, (_, k) => `${k+11}:${stat(i, k+44)}`).join(' ')}`
+      : '').filter(Boolean).join('\\n');
     const scannerText = text[2] || '';
     const bootPresses = (scannerText.match(/BOOT button pressed!/g) || []).length;
     const modeLines = scannerText.split(/\\r?\\n/).filter(line => line.includes('Scan mode:'));
     const modeSummary = [...new Set(modeLines)].slice(-24);
-    console.error(`FAIL ${name}: ${problems.join('; ')}\\n${channelScans}\\n  scanner BOOT presses: ${bootPresses}; scan-mode log lines: ${modeLines.length}\\n  recent scan modes:\\n${modeSummary.join('\\n')}\\n  console tails:\\n${text.map((t, i) => `  [${i}] ${t.slice(-260)}`).join('\\n')}`);
+    console.error(`FAIL ${name}: ${problems.join('; ')}\\n${channelScans}\\n${rfDiagnostics}\\n  scanner BOOT presses: ${bootPresses}; scan-mode log lines: ${modeLines.length}\\n  recent scan modes:\\n${modeSummary.join('\\n')}\\n  console tails:\\n${text.map((t, i) => `  [${i}] ${t.slice(-260)}`).join('\\n')}`);
   }
   else console.log(`ok   ${name}: ${m.nodes.length} nodes, ${per}, ${(m.seconds || 30)} s simulated in ${wall.toFixed(1)} s wall (${((m.seconds || 30) / wall).toFixed(0)}x real time)`);
+  w.esp32sim_net_delete(net);
 }
 
 async function testJitHandoff() {
