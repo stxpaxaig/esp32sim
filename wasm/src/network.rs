@@ -162,7 +162,7 @@ pub unsafe extern "C" fn esp32sim_net_gpio_set_input(n: *mut Net, node: u32, pin
 /// One counter of one node: 0 frames sent, 1 frames taken, 2 frames refused (a collision or a
 /// radio not listening), 3 the node's own clock in ns, 4 its WS2812 as 0xRRGGBB, 5 that LED's
 /// change count, 6 nonzero once the node has halted, 7 ED scans, 8 strongest ED reading in dBm,
-/// 9 ED scans that overlapped shared-medium packet airtime, 10 strongest packet-correlated ED reading in dBm, 11..26 ED scan counts for channels 11..26.
+/// 9 ED scans that overlapped shared-medium packet airtime, 10 strongest packet-correlated ED reading in dBm, 11..26 ED scan counts for channels 11..26, 27 RF energy injections received, 28..43 RF injections by channel 11..26, 44..59 transmitted frames by channel 11..26.
 ///
 /// # Safety
 /// `n` must point to a live network, and no mutable access may overlap this call.
@@ -181,6 +181,9 @@ pub unsafe extern "C" fn esp32sim_net_gpio_set_input(n: *mut Net, node: u32, pin
         9 => nd.packet_ed_scans_seen as f64,
         10 => nd.packet_ed_peak_dbm as f64,
         11..=26 => nd.ed_channel_scans_seen[(which - 11) as usize] as f64,
+        27 => nd.energy_injections as f64,
+        28..=43 => nd.energy_channel_injections[(which - 28) as usize] as f64,
+        44..=59 => nd.tx_channel_counts[(which - 44) as usize] as f64,
         _ => 0.0,
     }
 }
