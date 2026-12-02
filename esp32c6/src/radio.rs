@@ -256,6 +256,9 @@ pub struct Ieee802154 {
     pub ed_rss: i8, pub ed_left: Option<u64>, pub scans: u64,
     /// dBm per 802.15.4 channel 11..26, before noise
     pub level_dbm: [i8; 16],
+    /// In-flight energy observed from transmissions on the shared network medium.
+    pulse_dbm: [i8; 16],
+    pulse_left: [u64; 16],
     /// where each channel is drifting to, 1 dB per 100 ms
     pub target_dbm: [i8; 16],
     noise: u32, scene_acc: u64, scene_ticks: u64,
@@ -285,7 +288,7 @@ impl Ieee802154 {
             ack_turnaround: Countdown::default(), ack_done: Countdown::default(), ack_frame: [0; 3], ack_tx_count: 0,
             rx_in_flight: None, rx_sfd: Countdown::default(), rx_done: Countdown::default(), rx_write: None, rx_count: 0, rx_dropped: 0, rx_filtered: 0,
             timer: [RadioTimer::default(); 2],
-            ed_rss: -92, ed_left: None, scans: 0, level_dbm, target_dbm: level_dbm, noise: 0x9e37_79b9, scene_acc: 0, scene_ticks: 0, live: false,
+            ed_rss: -92, ed_left: None, scans: 0, level_dbm, pulse_dbm: [-127; 16], pulse_left: [0; 16], target_dbm: level_dbm, noise: 0x9e37_79b9, scene_acc: 0, scene_ticks: 0, live: false,
             dbg: false, log_unknown: false, seen: HashSet::new(),
         };
         r.ram.write(0x5c, ACK_TIMEOUT_IDF_DEFAULT);
@@ -338,6 +341,16 @@ impl Ieee802154 {
 
     // ------------------------------------------------------------------ energy scan scene
     pub fn set_channel_dbm(&mut self, channel: u8, dbm: i8) { if (11..=26).contains(&channel) { let i = (channel - 11) as usize; self.level_dbm[i] = dbm; self.target_dbm[i] = dbm; } }
+    /// Put a received PPDU's energy on the air for its remaining duration. This is separate
+    /// from the synthetic background scene and is sampled by ED even when the MAC is not
+    /// listening for frames.
+    pub fn observe_energy(&mut self, channel: u8, dbm: i8, duration_cycles: u64) {
+        if !(11..=26).contains(&channel) || duration_cycles == 0 { return; }
+        let i = (channel - 11) as usize;
+        self.pulse_dbm[i] = self.pulse_dbm[i].max(dbm);
+        self.pulse_left[i] = self.pulse_left[i].max(duration_cycles);
+        self.live = true;
+    }
     fn rand(&mut self) -> u32 { self.noise ^= self.noise << 13; self.noise ^= self.noise >> 17; self.noise ^= self.noise << 5; self.noise }
     /// One 100 ms step of the scene: levels drift toward their targets; every 2.5 s something
     /// happens — a WiFi network moves (channel 1, 6 or 11: 802.15.4 channels 11-14, 16-19, 21-24)
@@ -362,8 +375,10 @@ impl Ieee802154 {
         }
     }
     fn sample(&mut self) -> i8 {
+        let i = (self.channel() - 11) as usize;
+        let floor = self.level_dbm[i].max(if self.pulse_left[i] > 0 { self.pulse_dbm[i] } else { -127 });
         let jitter = (self.rand() % 7) as i8 - 3;
-        (self.level_dbm[(self.channel() - 11) as usize] as i16 + jitter as i16).clamp(-127, 0) as i8
+        (floor as i16 + jitter as i16).clamp(-127, 0) as i8
     }
 
     // ------------------------------------------------------------------ the medium's side
@@ -586,6 +601,10 @@ impl Device for Ieee802154 {
     fn tick(&mut self, cycles: u64) {
         self.scene_acc += cycles;
         while self.scene_acc >= CPU_HZ / 10 { self.scene_acc -= CPU_HZ / 10; self.scene_step(); }
+        for i in 0..16 {
+            if self.pulse_left[i] > cycles { self.pulse_left[i] -= cycles; }
+            else { self.pulse_left[i] = 0; self.pulse_dbm[i] = -127; }
+        }
         // ed_left is public and may be armed directly without setting live.
         if !self.live && self.ed_left.is_none() { return; }
         if let Some(left) = self.ed_left {
