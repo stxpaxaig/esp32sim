@@ -115,7 +115,13 @@ async function runNetwork(name, m) {
   const wall = (Date.now() - t0) / 1000;
   const per = m.nodes.map((_, i) => `n${i} tx ${stat(i, 0)}/rx ${stat(i, 1)}`).join(', ');
   w.esp32sim_net_delete(net);
-  if (problems.length) { failures++; console.error(`FAIL ${name}: ${problems.join('; ')}\n  console tails:\n${text.map((t, i) => `  [${i}] ${t.slice(-260)}`).join('\n')}`); }
+  if (problems.length) {
+    failures++;
+    const channelScans = m.nodes.map((node, i) => node.min_packet_ed_scans !== undefined
+      ? `  node ${i} ED scans by channel: ${Array.from({length:16}, (_, k) => `${k+11}:${stat(i, k+11)}`).join(' ')}`
+      : '').filter(Boolean).join('\\n');
+    console.error(`FAIL ${name}: ${problems.join('; ')}\\n${channelScans}\\n  console tails:\\n${text.map((t, i) => `  [${i}] ${t.slice(-260)}`).join('\\n')}`);
+  }
   else console.log(`ok   ${name}: ${m.nodes.length} nodes, ${per}, ${(m.seconds || 30)} s simulated in ${wall.toFixed(1)} s wall (${((m.seconds || 30) / wall).toFixed(0)}x real time)`);
 }
 
