@@ -255,6 +255,9 @@ pub struct Ieee802154 {
     // ---- energy detect (the synthetic scene)
     pub ed_rss: i8, pub ed_left: Option<u64>, pub scans: u64,
     ed_peak_dbm: i8,
+    /// ED windows that overlapped a shared-medium PPDU, and their strongest reading.
+    pub ed_packet_scans: u64,
+    pub ed_packet_peak_dbm: i8,
     /// dBm per 802.15.4 channel 11..26, before noise
     pub level_dbm: [i8; 16],
     /// In-flight energy observed from transmissions on the shared network medium.
@@ -289,7 +292,7 @@ impl Ieee802154 {
             ack_turnaround: Countdown::default(), ack_done: Countdown::default(), ack_frame: [0; 3], ack_tx_count: 0,
             rx_in_flight: None, rx_sfd: Countdown::default(), rx_done: Countdown::default(), rx_write: None, rx_count: 0, rx_dropped: 0, rx_filtered: 0,
             timer: [RadioTimer::default(); 2],
-            ed_rss: -92, ed_left: None, scans: 0, ed_peak_dbm: -127, level_dbm, pulse_dbm: [-127; 16], pulse_left: [0; 16], target_dbm: level_dbm, noise: 0x9e37_79b9, scene_acc: 0, scene_ticks: 0, live: false,
+            ed_rss: -92, ed_left: None, scans: 0, ed_peak_dbm: -127, ed_packet_scans: 0, ed_packet_peak_dbm: -127, level_dbm, pulse_dbm: [-127; 16], pulse_left: [0; 16], target_dbm: level_dbm, noise: 0x9e37_79b9, scene_acc: 0, scene_ticks: 0, live: false,
             dbg: false, log_unknown: false, seen: HashSet::new(),
         };
         r.ram.write(0x5c, ACK_TIMEOUT_IDF_DEFAULT);
@@ -614,7 +617,7 @@ impl Device for Ieee802154 {
         // ed_left is public and may be armed directly without setting live.
         if !self.live && self.ed_left.is_none() { return; }
         if let Some(left) = self.ed_left {
-            if cycles >= left { self.ed_left = None; self.ed_rss = self.sample().max(self.ed_peak_dbm); self.ed_peak_dbm = -127; self.scans += 1; self.events |= EVENT_ED_DONE; if self.state == RadioState::Ed { self.state = RadioState::Idle; } } else { self.ed_left = Some(left - cycles); }
+            if cycles >= left { self.ed_left = None; self.ed_rss = self.sample().max(self.ed_peak_dbm); if self.ed_peak_dbm > -127 { self.ed_packet_scans += 1; self.ed_packet_peak_dbm = self.ed_packet_peak_dbm.max(self.ed_peak_dbm); } self.ed_peak_dbm = -127; self.scans += 1; self.events |= EVENT_ED_DONE; if self.state == RadioState::Ed { self.state = RadioState::Idle; } } else { self.ed_left = Some(left - cycles); }
         }
         if self.tx_sfd.tick(cycles).is_some() { self.events |= EVENT_TX_SFD_DONE; }
         if self.rx_sfd.tick(cycles).is_some() { self.events |= EVENT_RX_SFD_DONE; }
