@@ -112,7 +112,7 @@ impl Network {
     /// Inject the residual airtime of a PPDU into every in-range observer's ED model.
     /// This deliberately does not depend on MAC receive state or address filtering.
     fn inject_energy(&mut self, src: usize, started_ns: u64, channel: u8, frame: &[u8], target_ns: u64) {
-        let airtime_ns = (frame.len() as u64 + 6) * 32_000;
+        let airtime_ns = (frame.len() as u64 + 8) * 32_000; // PHY overhead plus 2-byte FCS
         for j in 0..self.nodes.len() {
             if j == src || !self.nodes[j].running(target_ns) || !self.in_range(src, j) { continue; }
             let elapsed_ns = self.nodes[j].now_ns().saturating_sub(started_ns);
