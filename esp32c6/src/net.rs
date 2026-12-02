@@ -139,13 +139,13 @@ impl Network {
                             // entire packet, so an ED window that genuinely overlapped the PPDU
                             // can never see it.
                             self.inject_energy(i, tx.0, tx.1, &tx.2, target);
-                            sent.push((i, tx.0, tx.1, tx.2));
+                            sent.push((i, tx.0, tx.2));
                         }
                         None => break,
                     }
                 }
             }
-            for (src, t, channel, frame) in sent {
+            for (src, t, frame) in sent {
                 self.frames += 1;
                 self.nodes[src].tx += 1;
                 for j in 0..self.nodes.len() {
