@@ -165,6 +165,8 @@ pub unsafe extern "C" fn esp32sim_net_stub_spec(n: *mut Net, node: u32, spec: *c
         3 => nd.now_ns() as f64,
         4 => n.net.led(i).0 as f64, 5 => n.net.led(i).1 as f64,
         6 => nd.halted as u32 as f64,
+        7 => nd.ed_scans_seen as f64,
+        8 => nd.ed_peak_dbm as f64,
         _ => 0.0,
     }
 }
