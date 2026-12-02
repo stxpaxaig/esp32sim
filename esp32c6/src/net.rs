@@ -55,6 +55,10 @@ pub struct Node {
     pub ed_scans_seen: u64,
     /// Strongest ED reading observed since boot, dBm.
     pub ed_peak_dbm: i8,
+    /// ED windows that overlapped shared-medium transmissions.
+    pub packet_ed_scans_seen: u64,
+    /// Strongest reading from an ED window that overlapped packet airtime.
+    pub packet_ed_peak_dbm: i8,
 }
 
 impl Node {
@@ -91,7 +95,7 @@ impl Network {
         m.bus.attach_board_devices();
         m.console.capture = true;
         m.console.mask = 2;                              // UART0, where the IDF console goes
-        self.nodes.push(Node { m, start_ns, booted: false, halted: false, console: Vec::new(), x, y, tx: 0, rx: 0, rx_dropped: 0, ed_scans_seen: 0, ed_peak_dbm: -127 });
+        self.nodes.push(Node { m, start_ns, booted: false, halted: false, console: Vec::new(), x, y, tx: 0, rx: 0, rx_dropped: 0, ed_scans_seen: 0, ed_peak_dbm: -127, packet_ed_scans_seen: 0, packet_ed_peak_dbm: -127 });
         Ok(self.nodes.len() - 1)
     }
 
@@ -162,6 +166,10 @@ impl Network {
         if radio.scans > n.ed_scans_seen {
             n.ed_scans_seen = radio.scans;
             n.ed_peak_dbm = n.ed_peak_dbm.max(radio.ed_rss);
+        }
+        if radio.ed_packet_scans > n.packet_ed_scans_seen {
+            n.packet_ed_scans_seen = radio.ed_packet_scans;
+            n.packet_ed_peak_dbm = n.packet_ed_peak_dbm.max(radio.ed_packet_peak_dbm);
         }
         let streams = n.m.bus.console_take();
         if let Some(uart0) = streams.get(1) { n.console.extend_from_slice(uart0); }
