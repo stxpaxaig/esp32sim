@@ -51,6 +51,10 @@ pub struct Node {
     pub tx: u64,
     pub rx: u64,
     pub rx_dropped: u64,
+    /// Energy-detect readings collected since boot.
+    pub ed_scans_seen: u64,
+    /// Strongest ED reading observed since boot, dBm.
+    pub ed_peak_dbm: i8,
 }
 
 impl Node {
@@ -87,7 +91,7 @@ impl Network {
         m.bus.attach_board_devices();
         m.console.capture = true;
         m.console.mask = 2;                              // UART0, where the IDF console goes
-        self.nodes.push(Node { m, start_ns, booted: false, halted: false, console: Vec::new(), x, y, tx: 0, rx: 0, rx_dropped: 0 });
+        self.nodes.push(Node { m, start_ns, booted: false, halted: false, console: Vec::new(), x, y, tx: 0, rx: 0, rx_dropped: 0, ed_scans_seen: 0, ed_peak_dbm: -127 });
         Ok(self.nodes.len() - 1)
     }
 
@@ -154,6 +158,11 @@ impl Network {
         let n = &mut self.nodes[i];
         let target = cycle_of_ns(target_ns.saturating_sub(start_ns));
         let r = n.m.run_until_cycle(target);
+        let radio = &n.m.bus.periph.radio;
+        if radio.scans > n.ed_scans_seen {
+            n.ed_scans_seen = radio.scans;
+            n.ed_peak_dbm = n.ed_peak_dbm.max(radio.ed_rss);
+        }
         let streams = n.m.bus.console_take();
         if let Some(uart0) = streams.get(1) { n.console.extend_from_slice(uart0); }
         match r {
