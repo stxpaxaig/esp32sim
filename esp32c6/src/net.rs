@@ -105,6 +105,13 @@ impl Network {
         for n in &mut self.nodes { n.m.boot_rom(); n.booted = true; }
     }
 
+    /// Drive an external digital input on one emulated node, as a host button press would.
+    pub fn gpio_set_input(&mut self, node: usize, pin: u8, level: bool) -> bool {
+        let Some(n) = self.nodes.get_mut(node) else { return false; };
+        n.m.bus.gpio_set_input(pin, level);
+        true
+    }
+
     fn in_range(&self, a: usize, b: usize) -> bool {
         if !self.range.is_finite() { return true; }
         let (p, q) = (&self.nodes[a], &self.nodes[b]);
