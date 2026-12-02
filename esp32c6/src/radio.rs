@@ -1075,7 +1075,33 @@ mod tests {
         rounds(&mut r, ns_cycles(48_000));
         assert_eq!(r.events & EVENT_ED_DONE, EVENT_ED_DONE);
         assert!(r.ed_rss >= -68, "packet pulse must dominate the synthetic -90 dBm floor, got {} dBm", r.ed_rss);
-        assert_eq!(r.pulse_left[15], 0, "the short packet has ended before ED completes");
+        assert!(r.energy_pulses.is_empty(), "the short packet has ended before ED completes");
+    }
+
+    #[test]
+    fn energy_detect_respects_a_packet_start_offset_within_the_scan() {
+        let mut r = configured();
+        r.write(0x48, 78);
+        r.write(0x50, 3); // 48 µs ED window
+        r.write(0x00, CMD_ED_START);
+        r.observe_energy_after(26, -65, ns_cycles(20_000), ns_cycles(20_000));
+        rounds(&mut r, ns_cycles(48_000));
+        assert_eq!(r.events & EVENT_ED_DONE, EVENT_ED_DONE);
+        assert_eq!(r.ed_packet_scans, 1, "a packet beginning inside the ED window must be counted");
+        assert!(r.ed_rss >= -68, "expected the in-window packet peak, got {} dBm", r.ed_rss);
+    }
+
+    #[test]
+    fn energy_detect_does_not_count_a_packet_after_the_scan() {
+        let mut r = configured();
+        r.write(0x48, 78);
+        r.write(0x50, 3); // 48 µs ED window
+        r.write(0x00, CMD_ED_START);
+        r.observe_energy_after(26, -35, ns_cycles(60_000), ns_cycles(20_000));
+        rounds(&mut r, ns_cycles(48_000));
+        assert_eq!(r.events & EVENT_ED_DONE, EVENT_ED_DONE);
+        assert_eq!(r.ed_packet_scans, 0, "a later packet must not be attributed to an earlier ED window");
+        assert!(r.ed_rss < -40, "out-of-window energy leaked into ED: {} dBm", r.ed_rss);
     }
 
     #[test]
