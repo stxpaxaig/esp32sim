@@ -115,13 +115,22 @@ impl Network {
                     }
                 }
             }
-            for (src, t, _ch, frame) in sent {
+            for (src, t, channel, frame) in sent {
                 self.frames += 1;
                 self.nodes[src].tx += 1;
+                // The PPDU occupies (PHY overhead + PSDU) bytes at 32 µs per byte.
+                // Deliver its residual airtime to every in-range radio independently of
+                // MAC receive state: ED is a physical-layer measurement, not packet RX.
+                let airtime_ns = (frame.len() as u64 + 6) * 32_000;
                 for j in 0..self.nodes.len() {
                     if j == src || !self.nodes[j].running(target) || !self.in_range(src, j) { continue; }
                     // the receiver has run to the slice end, so the frame started this long ago
-                    let ago = cycle_of_ns(self.nodes[j].now_ns().saturating_sub(t));
+                    let elapsed_ns = self.nodes[j].now_ns().saturating_sub(t);
+                    let ago = cycle_of_ns(elapsed_ns);
+                    let remaining_ns = airtime_ns.saturating_sub(elapsed_ns);
+                    if remaining_ns > 0 {
+                        self.nodes[j].m.bus.periph.radio.observe_energy(channel, RSSI_DBM, cycle_of_ns(remaining_ns));
+                    }
                     let taken = self.nodes[j].m.bus.radio_receive(&frame, RSSI_DBM, LQI, Some(ago));
                     self.nodes[j].m.sync_irq();
                     if taken { self.nodes[j].rx += 1; } else { self.nodes[j].rx_dropped += 1; self.collisions += 1; }
