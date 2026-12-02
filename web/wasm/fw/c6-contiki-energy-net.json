@@ -1,52 +1,66 @@
 {
- "board": "waveshare-c6-lcd147",
- "flash_mb": 4,
- "seconds": 30,
- "slice_ns": 100000,
- "nodes": [
-  {
-   "mac": "02:00:00:00:00:01",
-   "start_ms": 0,
-   "x": 0,
-   "y": 0,
-   "files": {
-    "rom": "esp32c6_rev0_rom.elf",
-    "bootloader": "public/c6-contiki-bootloader.bin",
-    "ptable": "public/c6-contiki-ptable.bin",
-    "app": "public/c6-contiki.bin"
-   },
-   "min_tx": 3,
-   "min_rx": 3
-  },
-  {
-   "mac": "02:00:00:00:00:02",
-   "start_ms": 1300,
-   "x": 2,
-   "y": 0,
-   "files": {
-    "rom": "esp32c6_rev0_rom.elf",
-    "bootloader": "public/c6-contiki-bootloader.bin",
-    "ptable": "public/c6-contiki-ptable.bin",
-    "app": "public/c6-contiki.bin"
-   },
-   "min_tx": 3,
-   "min_rx": 3
-  },
-  {
-   "mac": "02:00:00:00:00:03",
-   "start_ms": 0,
-   "x": 1,
-   "y": 1,
-   "files": {
-    "rom": "esp32c6_rev0_rom.elf",
-    "bootloader": "public/c6-energy-bootloader.bin",
-    "ptable": "public/c6-energy-ptable.bin",
-    "app": "public/c6-energy_scan.bin"
-   },
-   "expect": "libbtbb version",
-   "min_packet_ed_scans": 1,
-   "min_packet_ed_dbm": -68
-  }
- ],
- "_note": "Three independent ESP32-C6 emulators share one 802.15.4 medium. Nodes 0 and 1 run Contiki-NG and broadcast on channel 26; node 2 runs the real energy_scan firmware. The network injects each PPDU's residual airtime into the third radio's physical-layer ED model, regardless of MAC receive state. The test passes only if the scanner completes an ED window that overlaps packet airtime and records at least -68 dBm. The packet-correlated counters are separate from the synthetic 2.4 GHz background scene."
+  "board": "waveshare-c6-lcd147",
+  "flash_mb": 4,
+  "seconds": 30,
+  "slice_ns": 100000,
+  "nodes": [
+    {
+      "mac": "02:00:00:00:00:01",
+      "start_ms": 0,
+      "x": 0,
+      "y": 0,
+      "files": {
+        "rom": "esp32c6_rev0_rom.elf",
+        "bootloader": "public/c6-contiki-bootloader.bin",
+        "ptable": "public/c6-contiki-ptable.bin",
+        "app": "public/c6-contiki.bin"
+      },
+      "min_tx": 3,
+      "min_rx": 3
+    },
+    {
+      "mac": "02:00:00:00:00:02",
+      "start_ms": 1300,
+      "x": 2,
+      "y": 0,
+      "files": {
+        "rom": "esp32c6_rev0_rom.elf",
+        "bootloader": "public/c6-contiki-bootloader.bin",
+        "ptable": "public/c6-contiki-ptable.bin",
+        "app": "public/c6-contiki.bin"
+      },
+      "min_tx": 3,
+      "min_rx": 3
+    },
+    {
+      "mac": "02:00:00:00:00:03",
+      "start_ms": 0,
+      "x": 1,
+      "y": 1,
+      "files": {
+        "rom": "esp32c6_rev0_rom.elf",
+        "bootloader": "public/c6-energy-bootloader.bin",
+        "ptable": "public/c6-energy-ptable.bin",
+        "app": "public/c6-energy_scan.bin"
+      },
+      "expect": "libbtbb version",
+      "min_packet_ed_scans": 1,
+      "min_packet_ed_dbm": -68
+    }
+  ],
+  "_note": "Three independent ESP32-C6 emulators share one 802.15.4 medium. Nodes 0 and 1 run Contiki-NG and broadcast on channel 26; node 2 runs the real energy_scan firmware. The network injects each PPDU's residual airtime into the third radio's physical-layer ED model, regardless of MAC receive state. The test passes only if the scanner completes an ED window that overlaps packet airtime and records at least -68 dBm. The packet-correlated counters are separate from the synthetic 2.4 GHz background scene. The test drives the scanner's BOOT button (GPIO 9) low for 150 ms after startup, then releases it, to select all-channel scanning before the packet-overlap checks.",
+  "gpio": [
+    {
+      "at_ms": 1000,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 1150,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    }
+  ]
 }
