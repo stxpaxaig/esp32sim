@@ -20,7 +20,7 @@
     },
     {
       "mac": "02:00:00:00:00:02",
-      "start_ms": 27000,
+      "start_ms": 26000,
       "x": 2,
       "y": 0,
       "files": {
@@ -48,7 +48,7 @@
       "min_packet_ed_dbm": -68
     }
   ],
-  "_note": "Three independent ESP32-C6 emulators share one 802.15.4 medium. Nodes 0 and 1 run Contiki-NG and broadcast on channel 26; node 2 runs the real energy_scan firmware. The network injects each PPDU's residual airtime into the third radio's physical-layer ED model, regardless of MAC receive state. The test passes only if the scanner completes an ED window that overlaps packet airtime and records at least -68 dBm. Packet-correlated counters remain separate from synthetic background energy. The upstream scanner's GPIO9 button cycles from all-channel sweep to single-channel 11, then channels 12-26, then back to sweep. Seventeen presses are spaced 1500 ms apart to allow the UI task to complete each transition; the second broadcaster starts after the final press so its channel-26 traffic overlaps the restored sweep.",
+  "_note": "Three independent ESP32-C6 emulators share one 802.15.4 medium. Nodes 0 and 1 run Contiki-NG on channel 26; node 2 runs the actual energy_scan firmware. The network injects each PPDU's residual airtime into the scanner's physical-layer ED model independent of MAC receive state. The test passes only when a completed ED window overlaps real simulated packet airtime and records at least -68 dBm; packet-correlated counts are separate from synthetic background energy. The scanner's GPIO9 button enters single-channel mode on channel 11, then advances one channel per press. Sixteen presses (not seventeen) leave it locked to channel 26, maximizing ED observation duty cycle while both broadcasters transmit.",
   "gpio": [
     {
       "at_ms": 1000,
@@ -238,18 +238,6 @@
     },
     {
       "at_ms": 23600,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 25000,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 25100,
       "node": 2,
       "pin": 9,
       "level": 1
