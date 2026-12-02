@@ -132,7 +132,15 @@ impl Network {
             for i in 0..self.nodes.len() {
                 while self.nodes[i].running(target) && self.nodes[i].now_ns() < target {
                     match self.step(i, target) {
-                        Some(tx) => sent.push((i, tx.0, tx.1, tx.2)),
+                        Some(tx) => {
+                            // Publish RF energy at the instant the transmitter yields, before
+                            // later-indexed observers advance through this slice. Deferring this
+                            // until every node has run makes the observer time-travel past the
+                            // entire packet, so an ED window that genuinely overlapped the PPDU
+                            // can never see it.
+                            self.inject_energy(i, tx.0, tx.1, &tx.2, target);
+                            sent.push((i, tx.0, tx.1, tx.2));
+                        }
                         None => break,
                     }
                 }
@@ -140,8 +148,6 @@ impl Network {
             for (src, t, channel, frame) in sent {
                 self.frames += 1;
                 self.nodes[src].tx += 1;
-                // ED is a physical-layer measurement, independent of MAC packet reception.
-                self.inject_energy(src, t, channel, &frame, target);
                 for j in 0..self.nodes.len() {
                     if j == src || !self.nodes[j].running(target) || !self.in_range(src, j) { continue; }
                     // the receiver has run to the slice end, so the frame started this long ago
