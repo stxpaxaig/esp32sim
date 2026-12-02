@@ -100,7 +100,9 @@ function netLoop() {
     if (len) { const p = wasm.esp32sim_net_console_ptr(net); postMessage({ netText: { node: i, data: dec.decode(mem().subarray(p, p + len)) } }); }
     stats.push({ tx: wasm.esp32sim_net_stat(net, i, 0), rx: wasm.esp32sim_net_stat(net, i, 1),
                  dropped: wasm.esp32sim_net_stat(net, i, 2), ns: wasm.esp32sim_net_stat(net, i, 3),
-                 led: wasm.esp32sim_net_stat(net, i, 4), halted: wasm.esp32sim_net_stat(net, i, 6) !== 0 });
+                 led: wasm.esp32sim_net_stat(net, i, 4), halted: wasm.esp32sim_net_stat(net, i, 6) !== 0,
+                 edScans: wasm.esp32sim_net_stat(net, i, 7), edPeakDbm: wasm.esp32sim_net_stat(net, i, 8),
+                 packetEdScans: wasm.esp32sim_net_stat(net, i, 9), packetEdPeakDbm: wasm.esp32sim_net_stat(net, i, 10) });
   }
   const wall = performance.now();
   if (wall - lastStat.wall > 500) {
