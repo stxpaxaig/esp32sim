@@ -109,6 +109,16 @@ pub unsafe extern "C" fn esp32sim_net_stub_spec(n: *mut Net, node: u32, spec: *c
     n.net.boot(); 0
 }
 
+/// Drive an external GPIO input on one node (0 = low, nonzero = high). Returns 0 on success.
+/// # Safety
+/// `n` must be live and exclusively borrowed.
+#[no_mangle]
+pub unsafe extern "C" fn esp32sim_net_gpio_set_input(n: *mut Net, node: u32, pin: u32, level: u32) -> u32 {
+    let n = unsafe { &mut *n };
+    if pin > u8::MAX as u32 { return 1; }
+    if n.net.gpio_set_input(node as usize, pin as u8, level != 0) { 0 } else { 1 }
+}
+
 /// Advance the whole network to `until_ns` of network time.
 ///
 /// # Safety
