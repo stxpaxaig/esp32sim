@@ -1,7 +1,7 @@
 {
   "board": "waveshare-c6-lcd147",
   "flash_mb": 4,
-  "seconds": 30,
+  "seconds": 60,
   "slice_ns": 100000,
   "nodes": [
     {
@@ -20,7 +20,7 @@
     },
     {
       "mac": "02:00:00:00:00:02",
-      "start_ms": 1300,
+      "start_ms": 27000,
       "x": 2,
       "y": 0,
       "files": {
@@ -48,7 +48,7 @@
       "min_packet_ed_dbm": -68
     }
   ],
-  "_note": "Three independent ESP32-C6 emulators share one 802.15.4 medium. Nodes 0 and 1 run Contiki-NG and broadcast on channel 26; node 2 runs the real energy_scan firmware. The network injects each PPDU's residual airtime into the third radio's physical-layer ED model, regardless of MAC receive state. The test passes only if the scanner completes an ED window that overlaps packet airtime and records at least -68 dBm. The packet-correlated counters are separate from the synthetic 2.4 GHz background scene. The upstream scanner's BOOT button advances from all-channel sweep to single channel 11, then channels 12-26, then back to all-channel sweep. The test therefore drives 17 distinct BOOT presses (GPIO 9 low for 100 ms each, 300 ms apart) to return the scanner to all-channel mode before the later packet broadcasts.",
+  "_note": "Three independent ESP32-C6 emulators share one 802.15.4 medium. Nodes 0 and 1 run Contiki-NG and broadcast on channel 26; node 2 runs the real energy_scan firmware. The network injects each PPDU's residual airtime into the third radio's physical-layer ED model, regardless of MAC receive state. The test passes only if the scanner completes an ED window that overlaps packet airtime and records at least -68 dBm. Packet-correlated counters remain separate from synthetic background energy. The upstream scanner's GPIO9 button cycles from all-channel sweep to single-channel 11, then channels 12-26, then back to sweep. Seventeen presses are spaced 1500 ms apart to allow the UI task to complete each transition; the second broadcaster starts after the final press so its channel-26 traffic overlaps the restored sweep.",
   "gpio": [
     {
       "at_ms": 1000,
@@ -58,54 +58,6 @@
     },
     {
       "at_ms": 1100,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 1300,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 1400,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 1600,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 1700,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 1900,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 2000,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 2200,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 2300,
       "node": 2,
       "pin": 9,
       "level": 1
@@ -123,54 +75,6 @@
       "level": 1
     },
     {
-      "at_ms": 2800,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 2900,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 3100,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 3200,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 3400,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 3500,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 3700,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 3800,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
       "at_ms": 4000,
       "node": 2,
       "pin": 9,
@@ -178,54 +82,6 @@
     },
     {
       "at_ms": 4100,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 4300,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 4400,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 4600,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 4700,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 4900,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 5000,
-      "node": 2,
-      "pin": 9,
-      "level": 1
-    },
-    {
-      "at_ms": 5200,
-      "node": 2,
-      "pin": 9,
-      "level": 0
-    },
-    {
-      "at_ms": 5300,
       "node": 2,
       "pin": 9,
       "level": 1
@@ -243,13 +99,157 @@
       "level": 1
     },
     {
-      "at_ms": 5800,
+      "at_ms": 7000,
       "node": 2,
       "pin": 9,
       "level": 0
     },
     {
-      "at_ms": 5900,
+      "at_ms": 7100,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 8500,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 8600,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 10000,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 10100,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 11500,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 11600,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 13000,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 13100,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 14500,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 14600,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 16000,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 16100,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 17500,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 17600,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 19000,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 19100,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 20500,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 20600,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 22000,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 22100,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 23500,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 23600,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 25000,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 25100,
       "node": 2,
       "pin": 9,
       "level": 1
