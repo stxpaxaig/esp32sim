@@ -151,7 +151,8 @@ pub unsafe extern "C" fn esp32sim_net_stub_spec(n: *mut Net, node: u32, spec: *c
 
 /// One counter of one node: 0 frames sent, 1 frames taken, 2 frames refused (a collision or a
 /// radio not listening), 3 the node's own clock in ns, 4 its WS2812 as 0xRRGGBB, 5 that LED's
-/// change count, 6 nonzero once the node has halted.
+/// change count, 6 nonzero once the node has halted, 7 ED scans, 8 strongest ED reading in dBm,
+/// 9 ED scans that overlapped shared-medium packet airtime, 10 strongest packet-correlated ED reading in dBm.
 ///
 /// # Safety
 /// `n` must point to a live network, and no mutable access may overlap this call.
