@@ -95,7 +95,15 @@ async function runNetwork(name, m) {
   const t0 = Date.now();
   const until = (m.seconds || 30) * 1e9;
   const stepNs = 20e6;
+  const gpioEvents = [...(m.gpio || [])].sort((a, b) => a.at_ms - b.at_ms);
+  let gpioIndex = 0;
   for (let t = stepNs; t <= until; t += stepNs) {
+    while (gpioIndex < gpioEvents.length && gpioEvents[gpioIndex].at_ms * 1e6 <= t) {
+      const event = gpioEvents[gpioIndex++];
+      w.esp32sim_net_run(net, event.at_ms * 1e6);
+      const rc = w.esp32sim_net_gpio_set_input(net, event.node, event.pin, event.level ? 1 : 0);
+      if (rc !== 0) throw new Error(`GPIO event failed: node ${event.node} pin ${event.pin}`);
+    }
     w.esp32sim_net_run(net, t);
     m.nodes.forEach((_, i) => { const n = w.esp32sim_net_console_take(net, i); if (n) text[i] += dec.decode(mem().subarray(w.esp32sim_net_console_ptr(net), w.esp32sim_net_console_ptr(net) + n)); });
   }
