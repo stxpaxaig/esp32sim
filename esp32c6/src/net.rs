@@ -134,7 +134,7 @@ impl Network {
         while self.now_ns < until_ns {
             let target = (self.now_ns + self.slice_ns).min(until_ns);
             // (source, network time of the TX_START write, channel, frame)
-            let mut sent: Vec<(usize, u64, u8, Vec<u8>)> = Vec::new();
+            let mut sent: Vec<(usize, u64, Vec<u8>)> = Vec::new();
             for i in 0..self.nodes.len() {
                 while self.nodes[i].running(target) && self.nodes[i].now_ns() < target {
                     match self.step(i, target) {
