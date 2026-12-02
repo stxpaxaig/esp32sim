@@ -48,7 +48,7 @@
       "min_packet_ed_dbm": -68
     }
   ],
-  "_note": "Three independent ESP32-C6 emulators share one 802.15.4 medium. Nodes 0 and 1 run Contiki-NG and broadcast on channel 26; node 2 runs the real energy_scan firmware. The network injects each PPDU's residual airtime into the third radio's physical-layer ED model, regardless of MAC receive state. The test passes only if the scanner completes an ED window that overlaps packet airtime and records at least -68 dBm. The packet-correlated counters are separate from the synthetic 2.4 GHz background scene. The test drives the scanner's BOOT button (GPIO 9) low for 150 ms after startup, then releases it, to select all-channel scanning before the packet-overlap checks.",
+  "_note": "Three independent ESP32-C6 emulators share one 802.15.4 medium. Nodes 0 and 1 run Contiki-NG and broadcast on channel 26; node 2 runs the real energy_scan firmware. The network injects each PPDU's residual airtime into the third radio's physical-layer ED model, regardless of MAC receive state. The test passes only if the scanner completes an ED window that overlaps packet airtime and records at least -68 dBm. The packet-correlated counters are separate from the synthetic 2.4 GHz background scene. The upstream scanner's BOOT button advances from all-channel sweep to single channel 11, then channels 12-26, then back to all-channel sweep. The test therefore drives 17 distinct BOOT presses (GPIO 9 low for 100 ms each, 300 ms apart) to return the scanner to all-channel mode before the later packet broadcasts.",
   "gpio": [
     {
       "at_ms": 1000,
@@ -57,7 +57,199 @@
       "level": 0
     },
     {
-      "at_ms": 1150,
+      "at_ms": 1100,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 1300,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 1400,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 1600,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 1700,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 1900,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 2000,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 2200,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 2300,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 2500,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 2600,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 2800,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 2900,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 3100,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 3200,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 3400,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 3500,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 3700,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 3800,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 4000,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 4100,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 4300,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 4400,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 4600,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 4700,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 4900,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 5000,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 5200,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 5300,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 5500,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 5600,
+      "node": 2,
+      "pin": 9,
+      "level": 1
+    },
+    {
+      "at_ms": 5800,
+      "node": 2,
+      "pin": 9,
+      "level": 0
+    },
+    {
+      "at_ms": 5900,
       "node": 2,
       "pin": 9,
       "level": 1
