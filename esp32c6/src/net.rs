@@ -101,6 +101,20 @@ impl Network {
         ((p.x - q.x).powi(2) + (p.y - q.y).powi(2)).sqrt() <= self.range
     }
 
+    /// Inject the residual airtime of a PPDU into every in-range observer's ED model.
+    /// This deliberately does not depend on MAC receive state or address filtering.
+    fn inject_energy(&mut self, src: usize, started_ns: u64, channel: u8, frame: &[u8], target_ns: u64) {
+        let airtime_ns = (frame.len() as u64 + 6) * 32_000;
+        for j in 0..self.nodes.len() {
+            if j == src || !self.nodes[j].running(target_ns) || !self.in_range(src, j) { continue; }
+            let elapsed_ns = self.nodes[j].now_ns().saturating_sub(started_ns);
+            let remaining_ns = airtime_ns.saturating_sub(elapsed_ns);
+            if remaining_ns > 0 {
+                self.nodes[j].m.bus.periph.radio.observe_energy(channel, RSSI_DBM, cycle_of_ns(remaining_ns));
+            }
+        }
+    }
+
     /// Advance the whole network to `until_ns`.
     pub fn run_until(&mut self, until_ns: u64) {
         while self.now_ns < until_ns {
@@ -118,19 +132,12 @@ impl Network {
             for (src, t, channel, frame) in sent {
                 self.frames += 1;
                 self.nodes[src].tx += 1;
-                // The PPDU occupies (PHY overhead + PSDU) bytes at 32 µs per byte.
-                // Deliver its residual airtime to every in-range radio independently of
-                // MAC receive state: ED is a physical-layer measurement, not packet RX.
-                let airtime_ns = (frame.len() as u64 + 6) * 32_000;
+                // ED is a physical-layer measurement, independent of MAC packet reception.
+                self.inject_energy(src, t, channel, &frame, target);
                 for j in 0..self.nodes.len() {
                     if j == src || !self.nodes[j].running(target) || !self.in_range(src, j) { continue; }
                     // the receiver has run to the slice end, so the frame started this long ago
-                    let elapsed_ns = self.nodes[j].now_ns().saturating_sub(t);
-                    let ago = cycle_of_ns(elapsed_ns);
-                    let remaining_ns = airtime_ns.saturating_sub(elapsed_ns);
-                    if remaining_ns > 0 {
-                        self.nodes[j].m.bus.periph.radio.observe_energy(channel, RSSI_DBM, cycle_of_ns(remaining_ns));
-                    }
+                    let ago = cycle_of_ns(self.nodes[j].now_ns().saturating_sub(t));
                     let taken = self.nodes[j].m.bus.radio_receive(&frame, RSSI_DBM, LQI, Some(ago));
                     self.nodes[j].m.sync_irq();
                     if taken { self.nodes[j].rx += 1; } else { self.nodes[j].rx_dropped += 1; self.collisions += 1; }
@@ -174,5 +181,36 @@ impl Network {
     /// Console bytes node `i` has produced since the last call.
     pub fn take_console(&mut self, i: usize) -> Vec<u8> {
         self.nodes.get_mut(i).map(|n| std::mem::take(&mut n.console)).unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod energy_tests {
+    use super::*;
+    use crate::radio::{CMD_ED_START, EVENT_ED_DONE};
+    use esp_periph::Device;
+
+    #[test]
+    fn shared_medium_transmission_is_visible_to_a_third_nodes_energy_detector() {
+        let mut net = Network::new();
+        net.add([2, 0, 0, 0, 0, 1], 1 << 20, 0, 0.0, 0.0, "none").unwrap();
+        net.add([2, 0, 0, 0, 0, 2], 1 << 20, 0, 1.0, 0.0, "none").unwrap();
+        net.add([2, 0, 0, 0, 0, 3], 1 << 20, 0, 2.0, 0.0, "none").unwrap();
+        net.boot();
+
+        let observer = &mut net.nodes[2].m.bus.periph.radio;
+        observer.write(0x48, 78); // channel 26
+        observer.write(0x50, 3); // 48 µs energy-detect window
+        observer.write(0x00, CMD_ED_START);
+
+        // Model a PPDU emitted by node 0. Node 2 is not receiving MAC frames;
+        // only the shared-medium energy injection can make its ED reading rise.
+        net.inject_energy(0, 0, 26, &[0x01; 20], 100_000);
+        net.nodes[2].m.bus.periph.radio.tick(cycle_of_ns(48_000));
+
+        let observer = &net.nodes[2].m.bus.periph.radio;
+        assert_eq!(observer.events & EVENT_ED_DONE, EVENT_ED_DONE);
+        assert!(observer.ed_rss >= -68, "expected packet energy near -65 dBm, got {} dBm", observer.ed_rss);
+        assert!(net.nodes[1].m.bus.periph.radio.pulse_left[15] > 0, "the other in-range node also sees channel 26 energy");
     }
 }
