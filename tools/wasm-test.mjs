@@ -109,6 +109,8 @@ async function runNetwork(name, m) {
     if (node.min_rx !== undefined && stat(i, 1) < node.min_rx) problems.push(`node ${i} took ${stat(i, 1)} frames, wanted ${node.min_rx}`);
     if (node.min_ed_scans !== undefined && stat(i, 7) < node.min_ed_scans) problems.push(`node ${i} completed ${stat(i, 7)} energy scans, wanted ${node.min_ed_scans}`);
     if (node.min_ed_dbm !== undefined && stat(i, 8) < node.min_ed_dbm) problems.push(`node ${i} peak energy was ${stat(i, 8)} dBm, wanted at least ${node.min_ed_dbm} dBm`);
+    if (node.min_packet_ed_scans !== undefined && stat(i, 9) < node.min_packet_ed_scans) problems.push(`node ${i} had ${stat(i, 9)} packet-correlated ED scans, wanted ${node.min_packet_ed_scans}`);
+    if (node.min_packet_ed_dbm !== undefined && stat(i, 10) < node.min_packet_ed_dbm) problems.push(`node ${i} packet-correlated ED peak was ${stat(i, 10)} dBm, wanted at least ${node.min_packet_ed_dbm} dBm`);
   });
   const wall = (Date.now() - t0) / 1000;
   const per = m.nodes.map((_, i) => `n${i} tx ${stat(i, 0)}/rx ${stat(i, 1)}`).join(', ');
