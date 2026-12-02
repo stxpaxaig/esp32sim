@@ -254,6 +254,7 @@ pub struct Ieee802154 {
     timer: [RadioTimer; 2],
     // ---- energy detect (the synthetic scene)
     pub ed_rss: i8, pub ed_left: Option<u64>, pub scans: u64,
+    ed_peak_dbm: i8,
     /// dBm per 802.15.4 channel 11..26, before noise
     pub level_dbm: [i8; 16],
     /// In-flight energy observed from transmissions on the shared network medium.
@@ -288,7 +289,7 @@ impl Ieee802154 {
             ack_turnaround: Countdown::default(), ack_done: Countdown::default(), ack_frame: [0; 3], ack_tx_count: 0,
             rx_in_flight: None, rx_sfd: Countdown::default(), rx_done: Countdown::default(), rx_write: None, rx_count: 0, rx_dropped: 0, rx_filtered: 0,
             timer: [RadioTimer::default(); 2],
-            ed_rss: -92, ed_left: None, scans: 0, level_dbm, pulse_dbm: [-127; 16], pulse_left: [0; 16], target_dbm: level_dbm, noise: 0x9e37_79b9, scene_acc: 0, scene_ticks: 0, live: false,
+            ed_rss: -92, ed_left: None, scans: 0, ed_peak_dbm: -127, level_dbm, pulse_dbm: [-127; 16], pulse_left: [0; 16], target_dbm: level_dbm, noise: 0x9e37_79b9, scene_acc: 0, scene_ticks: 0, live: false,
             dbg: false, log_unknown: false, seen: HashSet::new(),
         };
         r.ram.write(0x5c, ACK_TIMEOUT_IDF_DEFAULT);
@@ -506,6 +507,7 @@ impl Ieee802154 {
             }
             CMD_RX_START => { self.abort_rx_silently(); self.state = RadioState::Rx; }
             CMD_ED_START => {
+                self.ed_peak_dbm = -127;
                 self.state = RadioState::Ed;
                 self.ed_left = Some((self.duration.max(1) as u64) * 16 * (CPU_HZ / 1_000_000));   // symbols of 16 µs
             }
@@ -601,6 +603,10 @@ impl Device for Ieee802154 {
     fn tick(&mut self, cycles: u64) {
         self.scene_acc += cycles;
         while self.scene_acc >= CPU_HZ / 10 { self.scene_acc -= CPU_HZ / 10; self.scene_step(); }
+        if self.state == RadioState::Ed {
+            let i = (self.channel() - 11) as usize;
+            if self.pulse_left[i] > 0 { self.ed_peak_dbm = self.ed_peak_dbm.max(self.pulse_dbm[i]); }
+        }
         for i in 0..16 {
             if self.pulse_left[i] > cycles { self.pulse_left[i] -= cycles; }
             else { self.pulse_left[i] = 0; self.pulse_dbm[i] = -127; }
@@ -608,7 +614,7 @@ impl Device for Ieee802154 {
         // ed_left is public and may be armed directly without setting live.
         if !self.live && self.ed_left.is_none() { return; }
         if let Some(left) = self.ed_left {
-            if cycles >= left { self.ed_left = None; self.ed_rss = self.sample(); self.scans += 1; self.events |= EVENT_ED_DONE; if self.state == RadioState::Ed { self.state = RadioState::Idle; } } else { self.ed_left = Some(left - cycles); }
+            if cycles >= left { self.ed_left = None; self.ed_rss = self.sample().max(self.ed_peak_dbm); self.ed_peak_dbm = -127; self.scans += 1; self.events |= EVENT_ED_DONE; if self.state == RadioState::Ed { self.state = RadioState::Idle; } } else { self.ed_left = Some(left - cycles); }
         }
         if self.tx_sfd.tick(cycles).is_some() { self.events |= EVENT_TX_SFD_DONE; }
         if self.rx_sfd.tick(cycles).is_some() { self.events |= EVENT_RX_SFD_DONE; }
@@ -1040,6 +1046,19 @@ mod tests {
         r.tick(50 * 160);
         assert_eq!(r.events & EVENT_TIMER0_OVERFLOW, EVENT_TIMER0_OVERFLOW);
         assert_eq!(r.next_deadline(), Some(u64::MAX));
+    }
+
+    #[test]
+    fn energy_detect_captures_a_packet_pulse_that_ends_before_the_scan_finishes() {
+        let mut r = configured();
+        r.write(0x48, 78); // channel 26
+        r.observe_energy(26, -65, ns_cycles(20_000));
+        r.write(0x50, 3); // 48 µs ED window
+        r.write(0x00, CMD_ED_START);
+        rounds(&mut r, ns_cycles(48_000));
+        assert_eq!(r.events & EVENT_ED_DONE, EVENT_ED_DONE);
+        assert!(r.ed_rss >= -68, "packet pulse must dominate the synthetic -90 dBm floor, got {} dBm", r.ed_rss);
+        assert_eq!(r.pulse_left[15], 0, "the short packet has ended before ED completes");
     }
 
     #[test]
