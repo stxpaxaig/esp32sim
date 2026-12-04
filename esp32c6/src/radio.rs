@@ -257,6 +257,8 @@ pub struct Ieee802154 {
     timer: [RadioTimer; 2],
     // ---- energy detect (the synthetic scene)
     pub ed_rss: i8, pub ed_left: Option<u64>, pub scans: u64,
+    /// CPU cycles spent in active ED windows and overlapping shared-medium RF energy.
+    pub ed_active_cycles: u64, pub ed_energy_overlap_cycles: u64, pub ed_energy_overlap_windows: u64,
     ed_peak_dbm: i8,
     /// ED windows that overlapped a shared-medium PPDU, and their strongest reading.
     pub ed_packet_scans: u64,
@@ -296,7 +298,7 @@ impl Ieee802154 {
             ack_turnaround: Countdown::default(), ack_done: Countdown::default(), ack_frame: [0; 3], ack_tx_count: 0,
             rx_in_flight: None, rx_sfd: Countdown::default(), rx_done: Countdown::default(), rx_write: None, rx_count: 0, rx_dropped: 0, rx_filtered: 0,
             timer: [RadioTimer::default(); 2],
-            ed_rss: -92, ed_left: None, scans: 0, ed_peak_dbm: -127, ed_packet_scans: 0, ed_packet_peak_dbm: -127, ed_channel_scans: [0; 16], level_dbm, energy_pulses: Vec::new(), target_dbm: level_dbm, noise: 0x9e37_79b9, scene_acc: 0, scene_ticks: 0, live: false,
+            ed_rss: -92, ed_left: None, scans: 0, ed_active_cycles: 0, ed_energy_overlap_cycles: 0, ed_energy_overlap_windows: 0, ed_peak_dbm: -127, ed_packet_scans: 0, ed_packet_peak_dbm: -127, ed_channel_scans: [0; 16], level_dbm, energy_pulses: Vec::new(), target_dbm: level_dbm, noise: 0x9e37_79b9, scene_acc: 0, scene_ticks: 0, live: false,
             dbg: false, log_unknown: false, seen: HashSet::new(),
         };
         r.ram.write(0x5c, ACK_TIMEOUT_IDF_DEFAULT);
@@ -615,10 +617,19 @@ impl Device for Ieee802154 {
         if self.state == RadioState::Ed {
             let channel = self.channel();
             let ed_window = self.ed_left.unwrap_or(cycles).min(cycles);
+            self.ed_active_cycles = self.ed_active_cycles.saturating_add(ed_window);
+            let mut overlap_cycles = 0u64;
             for pulse in &self.energy_pulses {
                 if pulse.channel == channel && pulse.remaining > 0 && pulse.delay < ed_window {
                     self.ed_peak_dbm = self.ed_peak_dbm.max(pulse.dbm);
+                    overlap_cycles = overlap_cycles.saturating_add(
+                        pulse.remaining.min(ed_window - pulse.delay),
+                    );
                 }
+            }
+            if overlap_cycles > 0 {
+                self.ed_energy_overlap_windows = self.ed_energy_overlap_windows.saturating_add(1);
+                self.ed_energy_overlap_cycles = self.ed_energy_overlap_cycles.saturating_add(overlap_cycles);
             }
         }
         for pulse in &mut self.energy_pulses {
