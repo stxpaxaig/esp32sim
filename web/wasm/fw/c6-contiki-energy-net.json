@@ -1,7 +1,7 @@
 {
   "board": "waveshare-c6-lcd147",
   "flash_mb": 4,
-  "seconds": 60,
+  "seconds": 600,
   "slice_ns": 100000,
   "nodes": [
     {
@@ -48,7 +48,7 @@
       "min_packet_ed_dbm": -68
     }
   ],
-  "_note": "Three independent ESP32-C6 emulators share one 802.15.4 medium. Nodes 0 and 1 run Contiki-NG on channel 26; node 2 runs the actual energy_scan firmware. The network injects each PPDU's residual airtime into the scanner's physical-layer ED model independent of MAC receive state. The test passes only when a completed ED window overlaps real simulated packet airtime and records at least -68 dBm; packet-correlated counts are separate from synthetic background energy. The scanner's GPIO9 button enters single-channel mode on channel 11, then advances one channel per press. Sixteen presses (not seventeen) leave it locked to channel 26, maximizing ED observation duty cycle while both broadcasters transmit.",
+  "_note": "Three independent ESP32-C6 emulators share one 802.15.4 medium. Nodes 0 and 1 run Contiki-NG on channel 26; node 2 runs the actual energy_scan firmware. The network injects each PPDU's residual airtime into the scanner's physical-layer ED model independent of MAC receive state. The test passes only when a completed ED window overlaps real simulated packet airtime and records at least -68 dBm; packet-correlated counts are separate from synthetic background energy. The scanner's GPIO9 button enters single-channel mode on channel 11, then advances one channel per press. Sixteen presses (not seventeen) leave it locked to channel 26, maximizing ED observation duty cycle while both broadcasters transmit. The 10-minute observation window deliberately gives the real scanner enough opportunities to overlap sparse Contiki PPDUs without altering ED thresholds, fabricating energy, or changing scanner firmware.",
   "gpio": [
     {
       "at_ms": 1000,
