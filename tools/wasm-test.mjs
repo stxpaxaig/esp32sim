@@ -139,7 +139,7 @@ async function runNetwork(name, m) {
     const modeSummary = [...new Set(modeLines)].slice(-24);
     console.error(`FAIL ${name}: ${problems.join('; ')}\\n${channelScans}\\n${rfDiagnostics}\\n${edDiagnostics}\\n  scanner BOOT presses: ${bootPresses}; scan-mode log lines: ${modeLines.length}\\n  recent scan modes:\\n${modeSummary.join('\\n')}\\n  console tails:\\n${text.map((t, i) => `  [${i}] ${t.slice(-260)}`).join('\\n')}`);
   }
-  else console.log(`ok   ${name}: ${m.nodes.length} nodes, ${per}, ${(m.seconds || 30)} s simulated in ${wall.toFixed(1)} s wall (${((m.seconds || 30) / wall).toFixed(0)}x real time)`);
+  else { const packetEd = m.nodes.map((node, i) => node.min_packet_ed_scans !== undefined ? `, packet-ED ${stat(i, 9)} scans / peak ${stat(i, 10)} dBm / overlap ticks ${stat(i, 64)}` : '').join(''); console.log(`ok   ${name}: ${m.nodes.length} nodes, ${per}${packetEd}, ${(m.seconds || 30)} s simulated in ${wall.toFixed(1)} s wall (${((m.seconds || 30) / wall).toFixed(0)}x real time)`); }
   w.esp32sim_net_delete(net);
 }
 
